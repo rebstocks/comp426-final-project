@@ -2,16 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useActionState } from "react";
+import { signOut } from "@/app/login/actions";
 
 const links = [
   { href: "/", label: "Catalog" },
-  { href: "/library", label: "My Library" },
-  { href: "/collections", label: "Collections" },
+  { href: "/library", label: "My Library", prefetch: false },
+  { href: "/collections", label: "Collections", prefetch: false },
   { href: "/login", label: "Login" },
 ];
 
-export default function Nav() {
+const linkStyle =
+  "block rounded-md px-2.5 py-2 text-sm font-medium whitespace-nowrap text-[#4e5548] hover:bg-[#e9ede1] aria-[current=page]:bg-[#e9ede1] aria-[current=page]:text-[#33432c] sm:px-3";
+
+export default function Nav({ signedIn = false }: { signedIn?: boolean }) {
   const pathname = usePathname();
+  const [error, logout, pending] = useActionState(signOut, "");
 
   return (
     <header className="border-b border-[#e6e2d7] bg-[#fffdf7]">
@@ -31,17 +37,32 @@ export default function Nav() {
         </Link>
 
         <ul className="flex flex-wrap items-center gap-x-1 gap-y-2 sm:gap-x-2">
-          {links.map(({ href, label }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={pathname === href ? "page" : undefined}
-                className="block rounded-md px-2.5 py-2 text-sm font-medium whitespace-nowrap text-[#4e5548] hover:bg-[#e9ede1] aria-[current=page]:bg-[#e9ede1] aria-[current=page]:text-[#33432c] sm:px-3"
-              >
-                {label}
-              </Link>
+          {links
+            .filter(({ href }) => !signedIn || href !== "/login")
+            .map(({ href, label, prefetch }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  prefetch={prefetch}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={linkStyle}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          {signedIn && (
+            <li>
+              <form action={logout}>
+                <button type="submit" disabled={pending} className={linkStyle}>
+                  {pending ? "Logging out…" : "Logout"}
+                </button>
+              </form>
+              {error && (
+                <p role="alert" className="text-sm text-[#793f37]">{error}</p>
+              )}
             </li>
-          ))}
+          )}
         </ul>
       </nav>
     </header>
