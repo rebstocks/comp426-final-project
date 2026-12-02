@@ -2,30 +2,18 @@
 
 import { useState } from "react";
 import LibraryBookCard from "@/components/LibraryBookCard";
-import { readingStatuses, type LibraryBookDetails } from "@/lib/library";
-import { mockLibrary } from "@/lib/mock-library";
+import { readingStatuses } from "@/lib/library";
+import { useLibraryPreview } from "../LibraryPreviewProvider";
 
 const filters = ["All", ...readingStatuses] as const;
 
 export default function Library() {
-  const [library, setLibrary] = useState(mockLibrary);
+  const { library, collections, updateBook, removeBook } = useLibraryPreview();
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const visibleBooks =
     filter === "All"
       ? library
       : library.filter((entry) => entry.status === filter);
-
-  function updateBook(id: string, changes: Partial<LibraryBookDetails>) {
-    setLibrary((current) =>
-      current.map((entry) =>
-        entry.book.id === id ? { ...entry, ...changes } : entry,
-      ),
-    );
-  }
-
-  function removeBook(id: string) {
-    setLibrary((current) => current.filter((entry) => entry.book.id !== id));
-  }
 
   return (
     <>
@@ -72,6 +60,7 @@ export default function Library() {
               <li key={entry.book.id}>
                 <LibraryBookCard
                   entry={entry}
+                  collections={collections}
                   onChange={(changes) => updateBook(entry.book.id, changes)}
                   onRemove={() => removeBook(entry.book.id)}
                 />

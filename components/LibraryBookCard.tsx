@@ -3,6 +3,7 @@ import BookCover from "@/components/BookCover";
 import {
   ratings,
   readingStatuses,
+  type Collection,
   type LibraryBook,
   type LibraryBookDetails,
   type ReadingStatus,
@@ -10,17 +11,19 @@ import {
 
 type LibraryBookCardProps = {
   entry: LibraryBook;
+  collections: Collection[];
   onChange: (changes: Partial<LibraryBookDetails>) => void;
   onRemove: () => void;
 };
 
 export default function LibraryBookCard({
   entry,
+  collections,
   onChange,
   onRemove,
 }: LibraryBookCardProps) {
   const ratingGroup = useId();
-  const { book, status, rating, review } = entry;
+  const { book, status, rating, review, collectionId } = entry;
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-[#e6e2d7] bg-[#fffdf7]">
@@ -80,6 +83,24 @@ export default function LibraryBookCard({
             </div>
           </fieldset>
         </div>
+
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Collection<span className="sr-only"> for {book.title}</span>
+          <select
+            value={collectionId ?? ""}
+            onChange={(event) =>
+              onChange({ collectionId: event.target.value || null })
+            }
+            className="min-h-10 w-full rounded-md border border-[#bcc4b0] bg-[#ebeee4] px-3 text-[#33432c] focus-visible:outline-2 focus-visible:outline-[#526448]"
+          >
+            <option value="">No collection</option>
+            {collections.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Review<span className="sr-only"> for {book.title}</span>
