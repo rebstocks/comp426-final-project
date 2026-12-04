@@ -1,7 +1,19 @@
 import BookCover from "@/components/BookCover";
-import type { Book } from "@/lib/mock-books";
+import type { Book } from "@/lib/books";
 
-export default function BookCard({ book }: { book: Book }) {
+export default function BookCard({
+  book,
+  saved,
+  pending,
+  disabled,
+  onAdd,
+}: {
+  book: Book;
+  saved: boolean;
+  pending: boolean;
+  disabled: boolean;
+  onAdd: () => void;
+}) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-[#e6e2d7] bg-[#fffdf7]">
       <div className="flex justify-center bg-[#f0ede3] px-4 py-6">
@@ -12,11 +24,12 @@ export default function BookCard({ book }: { book: Book }) {
         <p className="mt-1 mb-4 text-sm text-[#595c51]">{book.author}</p>
         <button
           type="button"
-          disabled
-          aria-describedby="catalog-availability"
-          className="mt-auto w-full cursor-not-allowed rounded-md border border-[#d9decf] bg-[#ebeee4] px-3 py-2 text-sm font-medium text-[#596451]"
+          disabled={saved || disabled}
+          onClick={onAdd}
+          className="mt-auto w-full rounded-md border border-[#bcc4b0] bg-[#ebeee4] px-3 py-2 text-sm font-medium text-[#33432c] hover:bg-[#dce4d4] focus-visible:outline-2 focus-visible:outline-[#526448] disabled:cursor-not-allowed disabled:opacity-65"
         >
-          Add to Library
+          {saved ? "In Library" : pending ? "Adding…" : "Add to Library"}
+          <span className="sr-only"> for {book.title}</span>
         </button>
       </div>
     </article>
