@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuthedClient } from "@/lib/supabase/api";
+import { databaseWriteError, getAuthedClient, readJsonObject } from "@/lib/supabase/api";
 
 export async function GET() {
     const ctx = await getAuthedClient();
@@ -22,17 +22,21 @@ export async function GET() {
 
 export async function POST(request: Request) {
     const ctx = await getAuthedClient();
-   
+
     if ('error' in ctx) {
         return ctx.error;
     }
 
     const { supabase, userId } = ctx;
-    
-    const { name } = await request.json()
 
-    if (!name?.trim()) {
-        return NextResponse.json({error: 'Name needed'})
+    const body = await readJsonObject(request);
+    if (!body) {
+        return NextResponse.json({ error: 'Expected a JSON object' }, { status: 400 });
+    }
+
+    const { name } = body;
+    if (typeof name !== 'string' || !name.trim()) {
+        return NextResponse.json({ error: 'Name needed' }, { status: 400 });
     }
 
     const { data, error } = await supabase
@@ -41,7 +45,7 @@ export async function POST(request: Request) {
         .select('id, name')
         .single()
 
-    if (error) return NextResponse.json({ error: error.message}, {status: 400});
+    if (error) return databaseWriteError(error);
 
     return NextResponse.json(data, {status: 201});
 }

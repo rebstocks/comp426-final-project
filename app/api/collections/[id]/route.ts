@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getAuthedClient } from '@/lib/supabase/api';
+import { databaseWriteError, getAuthedClient, isRecordId } from '@/lib/supabase/api';
 
 export async function DELETE(
-    request: Request,
+    _request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
     const { id } = await params;
@@ -13,6 +13,9 @@ export async function DELETE(
         return ctx.error;
     }
     const { supabase, userId } = ctx;
+    if (!isRecordId(id)) {
+        return NextResponse.json({ error: 'Invalid collection ID' }, { status: 400 });
+    }
 
     const { data, error } = await supabase
         .from('collections')
@@ -20,10 +23,8 @@ export async function DELETE(
         .eq('id', id)
         .eq('user_id', userId)
         .select('id')
-    
-    if (error) {
-        return NextResponse.json({ error: error.message }, {status: 400});
-    }
+
+    if (error) return databaseWriteError(error);
 
     if (!data?.length) {
         return NextResponse.json({ error: 'Not Found'}, { status: 404 })

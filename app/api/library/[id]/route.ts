@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getAuthedClient } from '@/lib/supabase/api';
+import {
+    databaseWriteError,
+    getAuthedClient,
+    isReadingStatus,
+    isRecordId,
+    readJsonObject,
+} from '@/lib/supabase/api';
 
 export async function PATCH(
     request: Request,
@@ -12,26 +18,47 @@ export async function PATCH(
         return ctx.error;
     }
     const { supabase, userId } = ctx;
-    const body = await request.json()
-    const updates: Record<string, unknown> = {}
-
-    for (const key of ['status', 'rating', 'review', 'collection_id']) {
-        if (key in body) updates[key] = body[key]
+    if (!isRecordId(id)) {
+        return NextResponse.json({ error: 'Invalid library ID' }, { status: 400 });
     }
 
+    const body = await readJsonObject(request);
+    if (!body) {
+        return NextResponse.json({ error: 'Expected a JSON object' }, { status: 400 });
+    }
+
+    const { status, rating, review, collection_id } = body;
+    const updates = Object.fromEntries(
+        Object.entries({ status, rating, review, collection_id })
+            .filter(([, value]) => value !== undefined),
+    );
     if (Object.keys(updates).length === 0) {
-        return NextResponse.json({ error: 'No fields to update'});
+        return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
+    }
+    if (status !== undefined && !isReadingStatus(status)) {
+        return NextResponse.json({ error: 'Invalid reading status' }, { status: 400 });
+    }
+    if (rating !== undefined && rating !== null &&
+        (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5)) {
+        return NextResponse.json({ error: 'Rating must be an integer from 1 to 5 or null' }, { status: 400 });
+    }
+    if (review !== undefined && review !== null && typeof review !== 'string') {
+        return NextResponse.json({ error: 'Review must be a string or null' }, { status: 400 });
     }
 
-    if (updates.collection_id) {
-        const { data: col } = await supabase
+    if (collection_id !== undefined && collection_id !== null) {
+        if (!isRecordId(collection_id)) {
+            return NextResponse.json({ error: 'Invalid collection ID' }, { status: 400 });
+        }
+        const { data: col, error } = await supabase
             .from('collections')
             .select('id')
-            .eq('id', updates.collection_id as string)
+            .eq('id', collection_id)
             .eq('user_id', userId)
-            .maybeSingle()
+            .maybeSingle();
+        if (error) return databaseWriteError(error);
         if (!col) {
-            return NextResponse.json({error: "invalid collection"}, {status: 400})
+            return NextResponse.json({ error: 'invalid collection' }, { status: 400 });
         }
     }
 
@@ -41,7 +68,7 @@ export async function PATCH(
         .eq('id', id)
         .eq('user_id', userId)
         .select('id')
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+    if (error) return databaseWriteError(error);
 
     if (!data?.length) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     return NextResponse.json({ message: 'Book updated' })
@@ -49,7 +76,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-    request: Request,
+    _request: Request,
     { params }: { params: Promise<{ id: string }>}
 ) {
     const { id } = await params
@@ -60,6 +87,9 @@ export async function DELETE(
     }
 
     const { supabase, userId } = ctx;
+    if (!isRecordId(id)) {
+        return NextResponse.json({ error: 'Invalid library ID' }, { status: 400 });
+    }
 
     const { data, error } = await supabase
         .from('user_books')
@@ -67,9 +97,8 @@ export async function DELETE(
         .eq('id', id)
         .eq('user_id', userId)
         .select('id')
-        
-    if (error) {
-        return NextResponse.json({ error: error.message})
-    }
-    if (!data?.length) return NextResponse.json({ error: 'Not found'}, { status: 404})
+
+    if (error) return databaseWriteError(error);
+    if (!data?.length) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    return NextResponse.json({ message: 'Book deleted' });
 }
